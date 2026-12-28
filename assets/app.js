@@ -1,4 +1,4 @@
-/* Ochiq Uy — official-sources housing-price observatory.
+/* Ochiq Uy — housing-price observatory (official + open sources).
    Reads ONLY data/*.csv + data/regions.geojson (see docs/DATA_CONTRACT.md).
    Missing file / empty cell = "not published" / "—", never zero.
    No external requests, no map tiles, no CDN. */
@@ -91,9 +91,11 @@ var FILES = {
   areas: "data/areas35.csv", cerr: "data/cerr_levels.csv",
   rents: "data/rents.csv", context: "data/market_context.csv",
   wages: "data/wages.csv", rates: "data/mortgage_rates.csv",
+  uyscan: "data/uyscan_districts.csv",
   dictionary: "data/dictionary.csv", geo: "data/regions.geojson"
 };
-var state = { lang: "uz", kaa: false, page: "home", data: {}, present: {}, loaded: false, segment: null };
+var state = { lang: "uz", kaa: false, page: "home", data: {}, present: {}, loaded: false, segment: null,
+              tashRooms: "all", tashMarket: "all" };
 
 function parseRoute() {
   var q = new URLSearchParams(location.search);
@@ -149,6 +151,7 @@ function shortSource(src) {
   else if (/Mass Real Estate Valuation|Cadastre/i.test(src)) base = "Cadastre / Urbanization";
   else if (/CERR/i.test(src)) base = "CERR";
   else if (/Central Bank/i.test(src)) base = "Central Bank";
+  else if (/UyScan/i.test(src)) base = "UyScan";
   else if (/National Statistics Committee/i.test(src)) base = "NSC";
   if (!base) return String(src).length > 64 ? String(src).slice(0, 64) + "…" : String(src);
   return via ? base + " via " + via[1] : base;
@@ -267,7 +270,7 @@ function renderChrome() {
     '<header class="top"><a class="brand" href="' + pageHref("home") + '">Ochiq Uy</a>' +
     "<nav>" + nav + '</nav><span class="langbar">' + langs + "</span></header>";
   document.getElementById("foot").innerHTML =
-    "<footer>" + esc(t("footer_text")) + " · v0.1.0</footer>";
+    "<footer>" + esc(t("footer_text")) + " · v0.2.0</footer>";
   Array.prototype.forEach.call(document.querySelectorAll("[data-lang]"), function (b) {
     b.addEventListener("click", function () {
       var url = "?lang=" + encodeURIComponent(b.getAttribute("data-lang")) +
@@ -638,6 +641,8 @@ function pagePrices() {
     }).join(""));
     h += '<p class="note">' + esc(srcMeta(areasLat.rows[0], "as_of")) + "</p>";
   }
+  /* Tashkent districts (UyScan) */
+  h += tashkentBlock();
   /* CERR */
   h += "<h3>" + esc(t("cerr_title")) + "</h3>" +
        '<p class="note">' + esc(t("cerr_note")) + "</p>";
@@ -666,6 +671,113 @@ function bindPrices() {
   if (sel) sel.addEventListener("change", function () {
     state.segment = sel.value; render(false);
   });
+  var rooms = document.getElementById("tash-rooms");
+  if (rooms) rooms.addEventListener("change", function () {
+    state.tashRooms = rooms.value; render(false);
+  });
+  var market = document.getElementById("tash-market");
+  if (market) market.addEventListener("change", function () {
+    state.tashMarket = market.value; render(false);
+  });
+}
+
+
+/* ---------- Tashkent districts (UyScan aggregates) ---------- */
+var MONTHS = {
+  "uz": ["yanvar", "fevral", "mart", "aprel", "may", "iyun", "iyul",
+         "avgust", "sentabr", "oktabr", "noyabr", "dekabr"],
+  "uz-Cyrl": ["январ", "феврал", "март", "апрел", "май", "июн", "июл",
+              "август", "сентябр", "октябр", "ноябр", "декабр"],
+  "ru": ["января", "февраля", "марта", "апреля", "мая", "июня", "июля",
+         "августа", "сентября", "октября", "ноября", "декабря"],
+  "en": ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul",
+         "Aug", "Sep", "Oct", "Nov", "Dec"]
+};
+function fmtDate(iso) {
+  var m = String(iso || "").match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (!m) return String(iso || "—");
+  var mon = (MONTHS[state.lang] || MONTHS.en)[+m[2] - 1];
+  var d = +m[3];
+  if (state.lang === "uz") return m[1] + "-yil " + d + "-" + mon;
+  if (state.lang === "uz-Cyrl") return m[1] + "-йил " + d + "-" + mon;
+  if (state.lang === "ru") return d + " " + mon + " " + m[1] + " г.";
+  return d + " " + mon + " " + m[1];
+}
+function districtName(row) {
+  var key = "dist_" + String(row.scope || "").replace(/-/g, "_");
+  var s = t(key);
+  if (s !== key) return s;
+  if (state.lang === "ru") return row.district_ru || row.district_en || row.scope;
+  if (state.lang === "uz" || state.kaa) return row.district_uz || row.district_en || row.scope;
+  return row.district_en || row.scope;
+}
+function tashkentBlock() {
+  var h = "<h3>" + esc(t("tash_title")) + "</h3>" +
+          '<p class="note">' + esc(t("tash_note")) + "</p>";
+  var rows = state.data.uyscan || [];
+  if (!rows.length) return h + notPublished();
+  var lat = latestRows(rows, "date");
+  var date = lat.period, dateLabel = fmtDate(date);
+  var ageDays = Math.floor((Date.now() - Date.parse(date + "T00:00:00Z")) / 86400000);
+  h += '<p class="asof">' + esc(t("tash_asof", { a: dateLabel })) +
+       (ageDays > 14 ? "<br>" + esc(t("tash_stale")) : "") + "</p>";
+  var roomOpts = [["all", "room_all"], ["1", "room_1"], ["2", "room_2"],
+                  ["3", "room_3"], ["4+", "room_4p"]];
+  var marketOpts = [["all", "market_all"], ["new", "market_new"],
+                    ["secondary", "market_secondary"]];
+  function opts(list, cur) {
+    return list.map(function (o) {
+      return '<option value="' + esc(o[0]) + '"' +
+        (o[0] === cur ? " selected" : "") + ">" + esc(t(o[1])) + "</option>";
+    }).join("");
+  }
+  h += '<div class="controls"><label>' + esc(t("tash_rooms")) +
+       '<select id="tash-rooms">' + opts(roomOpts, state.tashRooms) +
+       "</select></label><label>" + esc(t("tash_market")) +
+       '<select id="tash-market">' + opts(marketOpts, state.tashMarket) +
+       "</select></label></div>";
+  var slice = lat.rows.filter(function (r) {
+    return r.rooms === state.tashRooms && r.market === state.tashMarket;
+  });
+  var city = slice.filter(function (r) { return r.scope === "city"; });
+  var districts = slice.filter(function (r) { return r.scope !== "city"; })
+    .sort(function (a, b) {
+      return num(b.median_usd_per_m2) - num(a.median_usd_per_m2);
+    });
+  var ordered = city.concat(districts);
+  var anySmall = ordered.some(function (r) { return num(r.listings) < 50; });
+  h += table([
+      { label: t("col_district") },
+      { label: t("col_median_price_usd"), num: true },
+      { label: t("col_median_m2_usd"), num: true },
+      { label: t("col_band_m2"), num: true },
+      { label: t("col_listings_n"), num: true }
+    ], ordered.map(function (r) {
+      var n = num(r.listings);
+      var cls = (r.scope === "city" ? "city-row" : "") +
+                (n !== null && n < 30 ? " smalln" : "");
+      return "<tr" + (cls ? ' class="' + cls.trim() + '"' : "") + "><td>" +
+        esc(districtName(r)) + '</td><td class="num">$' +
+        fmt(num(r.median_price_usd)) + '</td><td class="num">$' +
+        fmt(num(r.median_usd_per_m2)) + '</td><td class="num">$' +
+        fmt(num(r.p25_usd_per_m2)) + "–$" + fmt(num(r.p75_usd_per_m2)) +
+        '</td><td class="num">' + fmt(n) +
+        (n !== null && n < 50 ? " *" : "") + "</td></tr>";
+    }).join("")).replace('class="tablewrap"', 'class="tablewrap tashwrap"');
+  if (anySmall) h += '<p class="note">' + esc(t("tash_smalln")) + "</p>";
+  var cityAll = lat.rows.filter(function (r) {
+    return r.scope === "city" && r.rooms === "all" && r.market === "all";
+  })[0];
+  var roomsSum = lat.rows.filter(function (r) {
+    return r.scope === "city" && r.rooms !== "all" && r.market === "all";
+  }).reduce(function (a, r) { return a + (num(r.listings) || 0); }, 0);
+  var unknown = cityAll ? num(cityAll.listings) - roomsSum : 0;
+  h += '<p class="note">' +
+       esc(t("tash_attribution", { a: dateLabel })) + "<br>" +
+       esc(t("tash_yangihayot")) +
+       (unknown > 0 ? "<br>" + esc(t("tash_unknown_rooms", { a: fmt(unknown) })) : "") +
+       "</p>";
+  return h;
 }
 
 /* ---------- affordability ---------- */
@@ -1033,6 +1145,7 @@ function pageAbout() {
     ["CBU", "src_cbu", "https://cbu.uz/en/press_center/calendar-publications/"],
     ["CERR", "src_cerr", "https://review.uz/"],
     ["Cadastre / Urbanization", "src_cadastre", null],
+    ["UyScan", "src_uyscan", "https://uyscan.uz/en/data/"],
     ["NSC wages", "src_wages", "https://siat.stat.uz/"],
     ["CBU mortgage rates", "src_mortgage", "https://cbu.uz/en/"]
   ];
@@ -1049,6 +1162,7 @@ function pageAbout() {
     nsc: "nsc_index.csv", narx: "narxstat_regions.csv", areas: "areas35.csv",
     cerr: "cerr_levels.csv", rents: "rents.csv", context: "market_context.csv",
     wages: "wages.csv", rates: "mortgage_rates.csv",
+    uyscan: "uyscan_districts.csv",
     dictionary: t("dictionary") + " (dictionary.csv)", geo: "regions.geojson"
   };
   var links = Object.keys(FILES).map(function (k) {

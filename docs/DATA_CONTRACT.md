@@ -49,5 +49,13 @@ published), basis (asking|transaction|count|official_stat), unit, note.
 10. data/dictionary.csv — file,column,definition,unit,source
 11. docs/data-notes.md — per-series provenance, what was verified from
     primary source vs secondary republication, gaps, licence notes.
+12. data/uyscan_districts.csv (v0.2.0) — UyScan open aggregates, CC BY 4.0,
+    published file kept verbatim (no source/vintage/basis columns; the
+    `date` column is the vintage and attribution is in the UI/Method):
+    date, updated_at, scope (city + district slugs), district_ru/uz/en,
+    rooms (all/1/2/3/4+), market (all/new/secondary), listings,
+    median_price_usd, median_usd_per_m2, p25_usd_per_m2, p75_usd_per_m2,
+    median_area_m2, new_listings, price_drops. Dated immutable snapshots
+    in data/archive/uyscan-districts-<date>.csv. See docs/HARVEST.md.
 
 Empty cells = not published. Never zero-fill. Numbers plain (dot decimal).

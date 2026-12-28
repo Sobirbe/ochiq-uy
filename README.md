@@ -2,9 +2,10 @@
 
 A nationwide housing-price observatory for Uzbekistan, built only from
 official/open sources (Track A): NSC hedonic price index, NarxStat regional
-median asking prices, Cadastre/Urbanization 35-area mean prices, CERR price
-levels, Central Bank market context, wages and mortgage rates — with
-affordability and rent-yield analysis. Asking prices throughout; transaction
+median asking prices, Cadastre/Urbanization 35-area mean prices, Tashkent
+district aggregates from UyScan open data (CC BY 4.0, data-as-of date shown
+on the page), CERR price levels, Central Bank market context, wages and
+mortgage rates — with affordability and rent-yield analysis. Asking prices throughout; transaction
 prices are not published in Uzbekistan. The listing-based price estimator is
 in preparation and ships only when a lawful listing-level data source exists
 (see the Estimator page).
@@ -36,6 +37,10 @@ never zero. `data/regions.geojson` drives the choropleth; without it the
 home page falls back to a bar ranking.
 
 ### Updating data
+
+Harvest routine, cadences, validation checks and the no-scraping boundary:
+`docs/HARVEST.md`. UyScan snapshots are archived dated under
+`data/archive/`; `data/uyscan_districts.csv` is the current slice.
 
 1. Replace/add rows in the relevant `data/*.csv`, keeping the contract
    columns, `source`, `source_url`, `vintage` and `basis` filled in.

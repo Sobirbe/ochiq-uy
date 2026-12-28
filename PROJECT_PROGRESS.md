@@ -19,6 +19,21 @@ aggregate sources only; no scraping; estimator only after lawful listing data).
   info@olx.uz), NOT sent. Uybor postal address to confirm before paper copy.
 - Next: Sobir reviews site + letters; owner shipping steps in README;
   send letters; await replies (decision point ~8 weeks).
+- 2026-12-28: v0.1.0 live at sobirbe.github.io/ochiq-uy.
+- 2026-12-28: v0.2.0 built LOCALLY, NOT live (stops before push for
+  Sobir's approval): UyScan Tashkent district aggregates integrated into
+  Prices (11 districts + city, rooms × market selectors, p25–p75 bands,
+  n always shown, n<50 flagged / n<30 greyed, Yangihayot-absent and
+  7-unknown-rooms footnotes). Licence CC BY 4.0 verified on
+  uyscan.uz/en/data/; attribution + data-as-of shown prominently — slice
+  is dated 2026-12-06 (22 days old at harvest), stale warning in UI.
+  Snapshot archived data/archive/uyscan-districts-2026-12-06.csv;
+  docs/HARVEST.md added (weekly UyScan, monthly CBU/CERR, quarterly
+  SIAT/NarxStat/Cadastre, next expected Jan 2027; no-scraping boundary).
+  Official refresh check: no newer vintage anywhere; two provenance
+  upgrades applied, values unchanged (national mean wage SIAT 522
+  primary-confirmed; CERR April 2026 growth/rent primary-confirmed at
+  review.uz, $1,150 level stays secondary).
 
 ## Rules
 - Every figure: source, period, unit, asking-vs-transaction label.

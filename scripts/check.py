@@ -37,6 +37,11 @@ REQUIRED = {
         "unit", "note"],
     "data/mortgage_rates.csv": ["period", "funding_source_en", "rate_pct",
         "source", "source_url", "vintage", "basis", "unit", "note"],
+    "data/uyscan_districts.csv": ["date", "updated_at", "scope",
+        "district_ru", "district_uz", "district_en", "rooms", "market",
+        "listings", "median_price_usd", "median_usd_per_m2",
+        "p25_usd_per_m2", "p75_usd_per_m2", "median_area_m2",
+        "new_listings", "price_drops"],
     "data/dictionary.csv": ["file", "column", "definition", "unit", "source"],
 }
 
@@ -73,6 +78,71 @@ if os.path.exists(geo):
         errors.append(f"regions.geojson: does not parse: {e}")
 else:
     warnings.append("data/regions.geojson: absent (bar-ranking fallback)")
+
+# 1b. UyScan cube validation (see docs/HARVEST.md)
+uy_path = os.path.join(ROOT, "data/uyscan_districts.csv")
+if os.path.exists(uy_path):
+    with open(uy_path, newline="", encoding="utf-8-sig") as f:
+        uy = list(csv.DictReader(f))
+    dates = sorted({r["date"] for r in uy})
+    if len(dates) != 1:
+        errors.append(f"uyscan_districts.csv: expected one date, got {dates}")
+    scopes = sorted({r["scope"] for r in uy})
+    combos = {(r["scope"], r["rooms"], r["market"]) for r in uy}
+    expected = {(sc, rm, mk) for sc in scopes
+                for rm in ("all", "1", "2", "3", "4+")
+                for mk in ("all", "new", "secondary")}
+    if combos != expected or len(uy) != len(expected):
+        errors.append(
+            f"uyscan_districts.csv: cube incomplete "
+            f"({len(uy)} rows, {len(combos)} combos, "
+            f"missing={sorted(expected - combos)[:5]}, "
+            f"extra={sorted(combos - expected)[:5]})")
+    if "city" not in scopes:
+        errors.append("uyscan_districts.csv: no city scope")
+    for r in uy:
+        try:
+            n = int(r["listings"])
+            p25, med, p75 = (float(r["p25_usd_per_m2"]),
+                             float(r["median_usd_per_m2"]),
+                             float(r["p75_usd_per_m2"]))
+            float(r["median_price_usd"])
+        except (TypeError, ValueError):
+            errors.append(f"uyscan_districts.csv: non-numeric row {r}")
+            break
+        if not p25 <= med <= p75:
+            errors.append(
+                f"uyscan_districts.csv: p25<=median<=p75 violated "
+                f"for {r['scope']}/{r['rooms']}/{r['market']}")
+            break
+    def uy_n(scope, rooms, market):
+        return sum(int(r["listings"]) for r in uy
+                   if r["scope"] == scope and r["rooms"] == rooms
+                   and r["market"] == market)
+    city_n = uy_n("city", "all", "all")
+    district_n = sum(uy_n(sc, "all", "all") for sc in scopes if sc != "city")
+    if city_n != district_n:
+        errors.append(
+            f"uyscan_districts.csv: district listings {district_n} "
+            f"!= city listings {city_n}")
+    unknown_rooms = city_n - sum(uy_n("city", rm, "all")
+                                 for rm in ("1", "2", "3", "4+"))
+    small = [r for r in uy if int(r["listings"]) < 50]
+    print(f"  uyscan: date={dates}, scopes={len(scopes)}, "
+          f"city listings={city_n}, unknown-rooms={unknown_rooms}, "
+          f"small-n slices (n<50)={len(small)} "
+          f"(min n={min(int(r['listings']) for r in uy)})")
+    if dates:
+        archive = os.path.join(
+            ROOT, "data", "archive", f"uyscan-districts-{dates[0]}.csv")
+        if not os.path.exists(archive):
+            errors.append(f"uyscan archive snapshot missing: {archive}")
+        elif open(archive, "rb").read() != open(uy_path, "rb").read():
+            errors.append("uyscan archive snapshot differs from "
+                          "data/uyscan_districts.csv")
+        else:
+            print(f"  uyscan archive: data/archive/"
+                  f"uyscan-districts-{dates[0]}.csv identical")
 
 # 2. i18n key parity (extracted from JS via node)
 try:

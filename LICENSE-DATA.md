@@ -10,6 +10,10 @@
   the National Statistics Committee (SIAT / NarxStat), the Central Bank of
   Uzbekistan, the Center for Economic Research and Reforms (CERR), and the
   Cadastre Agency / Urbanization Committee 35-area monitoring.
+- **UyScan district aggregates** (`data/uyscan_districts.csv` and the dated
+  snapshots in `data/archive/`): **CC BY 4.0** as published by UyScan —
+  reuse requires attribution "UyScan, uyscan.uz" plus the data date.
+  Asking prices, not transaction prices.
 - **Region boundaries** (`data/regions.geojson`), where derived from
   OpenStreetMap data, are available under the **Open Database License
   (ODbL)**: © OpenStreetMap contributors. Produced works must carry that

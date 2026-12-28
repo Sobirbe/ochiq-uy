@@ -1,6 +1,7 @@
 # Ochiq Uy Track A — data notes
 
-Compiled 2026-12-28 from official/public aggregate sources only. No listing
+Compiled 2026-12-28 from official/public aggregate sources only (v0.2.0
+adds UyScan open aggregates, CC BY 4.0 — see below). No listing
 scraping, no personal data. Every row carries source, source_url (the page
 actually read), vintage, basis, unit and note. Empty cell = not published in
 the source read, never zero. **No source publishes transaction (contract)
@@ -63,7 +64,12 @@ CERR averages whose price basis is not stated in the sources read (labelled
   Syrdarya/Kashkadarya ≈454). Remaining regions appear only in chart images,
   not extracted. District primary/secondary figures are growth-only.
 - Jan/Apr 2026 Tashkent resale ($1,120 / $1,150 per m²) via Ayvon secondary
-  summary of CERR monthly reviews.
+  summary of CERR monthly reviews. Provenance upgrade 2026-12-28 refresh
+  check: the April 2026 growth figures (secondary +6.1%, primary +8.8%,
+  Yunusabad primary +17.3%, Mirzo Ulugbek primary +16.8%) are now
+  primary-confirmed at review.uz; the $1,150 level stays secondary.
+  Values unchanged; row notes updated. Undated review.uz Oct/Nov pages
+  found in the same check are older vintages and were NOT ingested.
 - CERR price basis/methodology not stated in sources read; basis recorded as
   `official_stat` with that caveat on every row. No licence found.
 
@@ -72,7 +78,9 @@ CERR averages whose price basis is not stated in the sources read (labelled
   June 2026 (+5.8% YoY UZS, +11.6% USD); national growth +7.1% UZS (no level).
   Q1 2026 PDF: March growth national +3.1% UZS, Tashkent +0.6% UZS.
 - CERR: Tashkent ≈$8.8/m² end-2025 (+7%), central districts ≈$11, April 2026
-  $9.20 (+9.1% YoY, via Ayvon). Basis caveat as above.
+  $9.20 (+9.1% YoY, via Ayvon). Basis caveat as above. The April 2026 rent
+  rows are primary-confirmed at review.uz as of the 2026-12-28 refresh
+  check (values unchanged; row notes updated).
 
 ### market_context.csv — PRIMARY (CBU PDFs) + CERR counts
 - CBU Real Estate Market Analysis Q1 and Q2 2026 PDFs read directly
@@ -104,6 +112,11 @@ CERR averages whose price basis is not stated in the sources read (labelled
   (NSC releases); no medians for those years.
 - A primary SIAT wage-by-region table was not separately verified in this
   pass; figures are republication-grade until checked against stat.uz/SIAT.
+  Provenance upgrade 2026-12-28 refresh check: the national mean wage
+  Jan–Sep 2026 is primary-confirmed in SIAT table 522 (7,274,102 UZS);
+  the stored rounded republication value (7,274,100) is unchanged and the
+  national row note records the confirmation. Regional/median figures
+  remain republication-grade.
 
 ### mortgage_rates.csv — SECONDARY REPUBLICATION
 - Jan–Aug 2026 average rates by funding source (CBU data via HBR citing
@@ -126,6 +139,43 @@ CERR averages whose price basis is not stated in the sources read (labelled
   `attribution` member / Methodology credit. `region_code` values match
   narxstat_regions.csv (national `uz` has no polygon, by design).
 
+### uyscan_districts.csv — OPEN AGGREGATES (CC BY 4.0), v0.2.0
+- UyScan (uyscan.uz) open-data file `uyscan-districts-latest.csv`, harvested
+  2026-12-28 with a single polite GET. Licence verified on
+  https://uyscan.uz/en/data/ : CC BY 4.0, attribution "UyScan, uyscan.uz"
+  plus the data date; asking prices, not transaction prices. Terms:
+  aggregates only, no excessive automated load, use the open files.
+- 180 rows × 16 columns, one slice date: **2026-12-06** — 22 days old at
+  harvest despite a daily-update claim. The UI therefore shows the
+  data-as-of date prominently with a stale warning (shown whenever the
+  slice is >14 days old) and never presents it as current.
+- Cube: 12 scopes (city + 11 Tashkent districts) × rooms (all/1/2/3/4+) ×
+  market (all/new/secondary). **Yangihayot is absent** — listings do not
+  separate it; noted in the UI, never estimated. City (all/all): 29,968
+  listings, median $92,000, $1,458/m², p25–p75 $1,178–1,893. District
+  listing counts sum exactly to the city total.
+- Anomaly kept, not forced: 7 listings have no room count (in rooms=all,
+  absent from room slices; per district: Mirzo Ulugbek 2, Yakkasaray 2,
+  Yunusabad 1, Mirabad 1, Almazar 1). Footnoted in the UI from the data.
+- Small slices: 8 of 180 have n<50 (min n=8, Bektemir 4+ new-build). UI
+  always shows n, flags n<50 with *, greys n<30. Wide bands are shown as
+  published, e.g. Shaykhantakhur new-build median $3,388/m² with
+  p25–p75 $1,761–4,512 — the band is the story, not just the median.
+- District names in the file use old Uzbek Latin; the UI displays latest
+  orthography (Ö Ğ Ş Ç) for uz, proper Cyrillic for uz-Cyrl, Russian and
+  English names; `scope` slugs are the keys. `new_listings`/`price_drops`
+  are kept in the CSV for provenance, not displayed.
+- Archive decision: dated snapshots live in the repo at
+  `data/archive/uyscan-districts-<date>.csv` (immutable), with
+  `data/uyscan_districts.csv` the current slice (identical content).
+  ~24 KB per snapshot, weekly cadence — repo archive is fine; no external
+  storage needed. `scripts/check.py` enforces cube completeness,
+  p25≤median≤p75, district-sum=city, and archive=current identity.
+- This is listing-aggregate data, not official statistics and not
+  listing-level data: it does not unlock the estimator (see Estimator
+  page). No OLX/Uybor/Domtut/Realt24/Telegram scraping — see
+  `docs/HARVEST.md` for the boundary and routine.
+
 ### dictionary.csv
 - One row per file/column with definition, unit and source family.
 
@@ -138,7 +188,10 @@ CERR averages whose price basis is not stated in the sources read (labelled
   agglomeration names for 11 areas.
 - CBU Q3 2026 review; listing-count levels by segment (chart-only);
   transaction price levels (published nowhere).
-- Wages/mortgage primary tables (stat.uz/SIAT, CBU) not yet read directly.
+- Wages (regional/median) and mortgage primary tables not yet read directly;
+  national mean wage primary-confirmed in SIAT 522 (see wages section).
+- UyScan slice is stale at harvest (2026-12-06); Yangihayot absent;
+  no UyScan history yet — archive builds from v0.2.0 onward.
 - USD conversions in republications were not carried into CSVs (UZS values
   only, except CERR/CBU rent and CERR levels published in USD).
 
@@ -148,3 +201,9 @@ CERR averages whose price basis is not stated in the sources read (labelled
 - Q1 2026 regional transactions sum exactly to the CBU national total
   (110,051). NSC YoY vs level-implied YoY consistent within rounding.
   Region bounding boxes sanity-checked; geojson codes match narxstat codes.
+- 2026-12-28 official refresh check: NO newer vintage anywhere (SIAT still
+  2026Q3, NarxStat primary unreachable/same Q3, CBU Q3 review not found,
+  CERR/Cadastre same). Only the two provenance upgrades above were applied.
+- UyScan cube validated by `scripts/check.py`: 180 rows, complete
+  12×5×3 cube, single date, p25≤median≤p75 everywhere, district listings
+  sum to city (29,968), unknown-rooms = 7, small-n slices = 8.

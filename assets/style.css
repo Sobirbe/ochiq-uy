@@ -76,6 +76,15 @@ select,input[type=number]{font:inherit;min-height:44px;padding:9px 12px;border:1
 .calc-out .lab{font-size:12px;color:#4c626b}
 .calc-out strong{display:block;font-size:23px;color:#0f3d4a;font-weight:600;overflow-wrap:anywhere}
 .calc-out strong small{font-size:13px;color:#4c626b}
+.area-inputs{display:flex;align-items:center;gap:12px}
+.area-inputs input[type=range]{flex:1;min-width:120px;min-height:44px;accent-color:#1c6b7d}
+.area-inputs input[type=number]{width:92px}
+.est-out{margin-top:6px}
+.est-range{text-align:center;border-top:1px solid #e8eeee;padding-top:18px;margin:14px auto 0;max-width:760px}
+.est-range .lab{font-size:12px;color:#4c626b}
+.est-range strong{display:block;font-size:clamp(26px,5vw,38px);color:#0f3d4a;font-weight:600;overflow-wrap:anywhere;margin:4px 0}
+.est-caution{color:#8a979d}
+.est-caution strong{color:#8a979d}
 .statgrid{display:flex;flex-wrap:wrap;justify-content:center;gap:20px 46px;max-width:960px;margin:22px auto 6px;text-align:center}
 .stat{min-width:190px;max-width:300px}
 .stat .lab{font-size:13px;color:#4c626b;line-height:1.4}
@@ -109,6 +118,8 @@ footer{color:#4c626b;font-size:12px;text-align:center;padding:24px 16px 34px;max
   .tashwrap th,.tashwrap td{padding:7px 3px}
   .tashwrap th{overflow-wrap:anywhere}
   .tashwrap td.num,.tashwrap th.num{white-space:normal}
+  .area-inputs input[type=range]{min-width:90px}
+  .est-range strong{font-size:26px}
 }
 @media(max-width:380px){
   h1{font-size:29px}

@@ -6,9 +6,11 @@ median asking prices, Cadastre/Urbanization 35-area mean prices, Tashkent
 district aggregates from UyScan open data (CC BY 4.0, data-as-of date shown
 on the page), CERR price levels, Central Bank market context, wages and
 mortgage rates — with affordability and rent-yield analysis. Asking prices throughout; transaction
-prices are not published in Uzbekistan. The listing-based price estimator is
-in preparation and ships only when a lawful listing-level data source exists
-(see the Estimator page).
+prices are not published in Uzbekistan. The Estimator page gives a Tashkent
+range estimate from the UyScan aggregates (district × rooms × market,
+area × p25–p75 per m², confidence from listing count); mahalla-level and
+property-specific estimates ship only when a lawful listing-level data
+source exists.
 
 Static site: plain HTML/CSS/JS, no build step, no external requests, no map
 tiles. Languages: Uzbek (Latin, latest orthography), Uzbek (Cyrillic),

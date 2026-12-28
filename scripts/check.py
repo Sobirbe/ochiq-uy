@@ -171,6 +171,76 @@ try:
 except FileNotFoundError:
     warnings.append("node not found: i18n parity not checked")
 
+# 2b. estimator wiring + maths (pure helpers exported from app.js)
+try:
+    est_js = r"""
+const fs = require("fs");
+const OU = require(process.argv[1]);
+const rows = OU.parseCSV(fs.readFileSync(process.argv[2], "utf8"));
+const assert = (c, m) => { if (!c) { console.error(m); process.exit(1); } };
+// confidence tiers at boundaries
+assert(OU.confidenceTier(500) === "high", "tier 500");
+assert(OU.confidenceTier(499) === "med", "tier 499");
+assert(OU.confidenceTier(100) === "med", "tier 100");
+assert(OU.confidenceTier(99) === "low", "tier 99");
+assert(OU.confidenceTier(30) === "low", "tier 30");
+assert(OU.confidenceTier(29) === "caution", "tier 29");
+// every selectable combination resolves to a real slice
+const scopes = [...new Set(rows.map(r => r.scope))];
+for (const sc of scopes) for (const rm of ["all","1","2","3","4+"])
+  for (const mk of ["all","new","secondary"]) {
+    const p = OU.pickSlice(rows, sc, rm, mk);
+    assert(p && p.row, `no slice ${sc}/${rm}/${mk}`);
+    const e = OU.estimateRange(p.row, 65);
+    assert(e && e.lo <= e.median && e.median <= e.hi,
+           `bad range ${sc}/${rm}/${mk}`);
+    if (p.fallback !== "none")
+      assert(Number(p.row.listings) >= 30 && p.exactN < 30,
+             `bad fallback ${sc}/${rm}/${mk}`);
+  }
+// known fallback: Bektemir 4+ new has n=8 -> widen rooms (n=205)
+const fb = OU.pickSlice(rows, "bektemir", "4+", "new");
+assert(fb.fallback === "rooms" && fb.exactN === 8 &&
+       fb.row.rooms === "all" && fb.row.market === "new" &&
+       Number(fb.row.listings) === 205, "bektemir fallback");
+// exact slice stays exact; range maths = area x per-m2 figures
+const city = OU.pickSlice(rows, "city", "all", "all");
+assert(city.fallback === "none", "city exact");
+const e65 = OU.estimateRange(city.row, 65);
+assert(e65.lo === 65 * 1178 && e65.median === 65 * 1458 &&
+       e65.hi === 65 * 1893 && e65.tier === "high", "city 65m2 maths");
+// area extremes scale linearly
+const e20 = OU.estimateRange(city.row, 20);
+const e200 = OU.estimateRange(city.row, 200);
+assert(e200.lo === 10 * e20.lo && e200.hi === 10 * e20.hi, "area extremes");
+console.log(`  estimator: ${scopes.length} scopes x 15 combos ok, ` +
+            `fallback + tiers + range maths ok`);
+"""
+    out = subprocess.run(
+        ["node", "-e", est_js,
+         os.path.join(ROOT, "assets/app.js"),
+         os.path.join(ROOT, "data/uyscan_districts.csv")],
+        capture_output=True, text=True, timeout=30)
+    if out.returncode != 0:
+        errors.append(f"estimator checks failed: "
+                      f"{(out.stderr or out.stdout).strip()[:300]}")
+    else:
+        print(out.stdout.strip())
+except FileNotFoundError:
+    warnings.append("node not found: estimator maths not checked")
+
+_app_text = open(os.path.join(ROOT, "assets/app.js"), encoding="utf-8").read()
+for needle in ['id="est-scope"', 'id="est-rooms"', 'id="est-market"',
+               'id="est-area-range"', 'id="est-area-num"', 'id="est-out"',
+               "bindEstimator()", "pickSlice(rows", "estimateRange(picked.row"]:
+    if needle not in _app_text:
+        errors.append(f"app.js estimator wiring missing: {needle}")
+_i18n_text = open(os.path.join(ROOT, "assets/i18n.js"), encoding="utf-8").read()
+for stale in ["tayyorlanmoqda", "тайёрланмоқда", "в подготовке",
+              "in preparation"]:
+    if stale in _i18n_text:
+        errors.append(f"i18n still says estimator in preparation: {stale}")
+
 # 3. shipped files: internal links exist, no placeholder, no author name
 SHIPPED = ["index.html", "assets/style.css", "assets/app.js",
            "assets/i18n.js", "README.md", "LICENSE", "LICENSE-DATA.md",
@@ -211,6 +281,10 @@ for rel in sorted(set(re.findall(r'"(data/[^"]+)"', app))):
 try:
     v = json.load(open(os.path.join(ROOT, "version.json"), encoding="utf-8"))
     print(f"  version.json: {v.get('version')}")
+    if f"v{v.get('version')}" not in _app_text:
+        errors.append("app.js footer version != version.json")
+    if f"?v={v.get('version')}" not in index:
+        errors.append("index.html asset version != version.json")
 except Exception as e:  # noqa: BLE001
     errors.append(f"version.json: {e}")
 

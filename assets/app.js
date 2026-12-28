@@ -75,7 +75,62 @@ function latestRows(rows, periodField) {
   });
   return { period: best, rows: rows.filter(function (r) { return r[periodField] === best; }) };
 }
-root.OU = { parseCSV: parseCSV, num: num, monthlyPayment: monthlyPayment, periodKey: periodKey };
+/* Estimator confidence from slice size. */
+function confidenceTier(n) {
+  if (n === null || n === undefined || !isFinite(n)) return "caution";
+  if (n >= 500) return "high";
+  if (n >= 100) return "med";
+  if (n >= 30) return "low";
+  return "caution";
+}
+/* Pick the aggregate slice for an estimate. Exact slice when it has
+   >=30 listings; otherwise widen rooms and/or market (largest n wins)
+   and say which dimension was widened. Never invents a slice. */
+function pickSlice(rows, scope, rooms, market) {
+  function find(rm, mk) {
+    var hit = null;
+    (rows || []).forEach(function (r) {
+      if (r.scope === scope && r.rooms === rm && r.market === mk) hit = r;
+    });
+    return hit;
+  }
+  var exact = find(rooms, market);
+  if (!exact) return null;
+  var exactN = num(exact.listings);
+  if (exactN !== null && exactN >= 30)
+    return { row: exact, fallback: "none", exactN: exactN };
+  var single = [];
+  if (rooms !== "all") single.push({ row: find("all", market), fallback: "rooms" });
+  if (market !== "all") single.push({ row: find(rooms, "all"), fallback: "market" });
+  function usable(c) {
+    return c.row && num(c.row.listings) !== null && num(c.row.listings) >= 30;
+  }
+  /* widen one dimension if that suffices (largest n wins); both only last */
+  var cands = single.filter(usable).sort(function (a, b) {
+    return num(b.row.listings) - num(a.row.listings);
+  });
+  if (!cands.length && rooms !== "all" && market !== "all") {
+    var both = { row: find("all", "all"), fallback: "both" };
+    if (usable(both)) cands = [both];
+  }
+  if (cands.length)
+    return { row: cands[0].row, fallback: cands[0].fallback, exactN: exactN };
+  return { row: exact, fallback: "none", exactN: exactN };
+}
+/* Range estimate: area x per-m2 p25 / median / p75 of the slice. */
+function estimateRange(row, area) {
+  if (!row || !(area > 0)) return null;
+  var p25 = num(row.p25_usd_per_m2), med = num(row.median_usd_per_m2),
+      p75 = num(row.p75_usd_per_m2), n = num(row.listings);
+  if (p25 === null || med === null || p75 === null) return null;
+  return { lo: area * p25, median: area * med, hi: area * p75,
+           p25: p25, perM2: med, p75: p75, n: n,
+           typicalArea: num(row.median_area_m2),
+           tier: confidenceTier(n) };
+}
+root.OU = { parseCSV: parseCSV, num: num, monthlyPayment: monthlyPayment,
+            periodKey: periodKey, confidenceTier: confidenceTier,
+            pickSlice: pickSlice, estimateRange: estimateRange };
 if (typeof module !== "undefined" && module.exports) {
   module.exports = root.OU;
   return;
@@ -95,7 +150,8 @@ var FILES = {
   dictionary: "data/dictionary.csv", geo: "data/regions.geojson"
 };
 var state = { lang: "uz", kaa: false, page: "home", data: {}, present: {}, loaded: false, segment: null,
-              tashRooms: "all", tashMarket: "all" };
+              tashRooms: "all", tashMarket: "all",
+              estScope: "city", estRooms: "all", estMarket: "all", estArea: 65 };
 
 function parseRoute() {
   var q = new URLSearchParams(location.search);
@@ -270,7 +326,7 @@ function renderChrome() {
     '<header class="top"><a class="brand" href="' + pageHref("home") + '">Ochiq Uy</a>' +
     "<nav>" + nav + '</nav><span class="langbar">' + langs + "</span></header>";
   document.getElementById("foot").innerHTML =
-    "<footer>" + esc(t("footer_text")) + " · v0.2.0</footer>";
+    "<footer>" + esc(t("footer_text")) + " · v0.3.0</footer>";
   Array.prototype.forEach.call(document.querySelectorAll("[data-lang]"), function (b) {
     b.addEventListener("click", function () {
       var url = "?lang=" + encodeURIComponent(b.getAttribute("data-lang")) +
@@ -1101,34 +1157,145 @@ function pageContext() {
   return h;
 }
 
-/* ---------- estimator (in preparation — no fake calculator) ---------- */
+/* ---------- estimator (Tashkent range, from UyScan aggregates) ---------- */
+function roomLabel(rooms) {
+  var map = { "all": "room_all", "1": "room_1", "2": "room_2",
+              "3": "room_3", "4+": "room_4p" };
+  return t(map[rooms] || "room_all");
+}
+function marketLabel(market) {
+  var map = { "all": "market_all", "new": "market_new",
+              "secondary": "market_secondary" };
+  return t(map[market] || "market_all");
+}
 function pageEstimator() {
   var h = "<h2>" + esc(t("est_title")) + '</h2><div class="rule"></div>' +
           '<p class="intro">' + esc(t("est_intro")) + "</p>";
+  var rows = state.data.uyscan || [];
+  if (!rows.length) return h + notPublished();
+  var lat = latestRows(rows, "date");
+  var date = lat.period, dateLabel = fmtDate(date);
+  var ageDays = Math.floor((Date.now() - Date.parse(date + "T00:00:00Z")) / 86400000);
+  h += '<p class="asof">' + esc(t("tash_asof", { a: dateLabel })) +
+       (ageDays > 14 ? "<br>" + esc(t("tash_stale")) : "") + "</p>";
+  /* district options: city first, then districts by median $/m2 desc */
+  var allAll = lat.rows.filter(function (r) {
+    return r.rooms === "all" && r.market === "all";
+  });
+  var cityRow = allAll.filter(function (r) { return r.scope === "city"; })[0];
+  var districtRows = allAll.filter(function (r) { return r.scope !== "city"; })
+    .sort(function (a, b) {
+      return num(b.median_usd_per_m2) - num(a.median_usd_per_m2);
+    });
+  var scopeRows = (cityRow ? [cityRow] : []).concat(districtRows);
+  if (!scopeRows.some(function (r) { return r.scope === state.estScope; }))
+    state.estScope = scopeRows.length ? scopeRows[0].scope : "city";
+  function opts(list, cur) {
+    return list.map(function (o) {
+      return '<option value="' + esc(o[0]) + '"' +
+        (o[0] === cur ? " selected" : "") + ">" + esc(o[1]) + "</option>";
+    }).join("");
+  }
+  var area = Math.min(200, Math.max(20, num(state.estArea) || 65));
+  h += '<div class="calc"><div class="controls">' +
+    "<label>" + esc(t("est_district")) + '<select id="est-scope">' +
+      opts(scopeRows.map(function (r) {
+        return [r.scope, districtName(r)];
+      }), state.estScope) + "</select></label>" +
+    "<label>" + esc(t("tash_rooms")) + '<select id="est-rooms">' +
+      opts([["all", roomLabel("all")], ["1", roomLabel("1")],
+            ["2", roomLabel("2")], ["3", roomLabel("3")],
+            ["4+", roomLabel("4+")]], state.estRooms) + "</select></label>" +
+    "<label>" + esc(t("tash_market")) + '<select id="est-market">' +
+      opts([["all", marketLabel("all")], ["new", marketLabel("new")],
+            ["secondary", marketLabel("secondary")]],
+           state.estMarket) + "</select></label>" +
+    "<label>" + esc(t("est_area")) +
+      '<span class="area-inputs">' +
+      '<input type="range" id="est-area-range" min="20" max="200" step="1" value="' +
+        area + '" aria-label="' + esc(t("est_area")) + '">' +
+      '<input type="number" id="est-area-num" min="20" max="200" step="1" value="' +
+        area + '" aria-label="' + esc(t("est_area")) + '">' +
+      "</span></label>" +
+    "</div>" +
+    '<div class="est-out" id="est-out"></div></div>';
   h += "<h3>" + esc(t("est_how_title")) + '</h3><div class="prose"><p>' +
        esc(t("est_how_1")) + "</p><p>" + esc(t("est_how_2")) + "</p></div>";
-  h += "<h3>" + esc(t("est_range_title")) + '</h3><div class="prose"><p>' +
-       esc(t("est_range")) + "</p></div>";
-  h += "<h3>" + esc(t("est_thresh_title")) + "</h3>" +
-       '<p class="note">' + esc(t("est_thresh_note")) + "</p>";
-  var rows = [
-    ["th_district", "n ≥ 100", "th_district_t"],
-    ["th_thin", "n = 30–99", "th_thin_t"],
-    ["th_suppress", "n < 30", "th_suppress_t"],
-    ["th_mahalla", "n ≥ 50", "th_mahalla_t"],
-    ["th_comp", "n ≥ 8", "th_comp_t"]
-  ];
-  h += table([{ label: t("col_scope") }, { label: t("col_min_n"), num: true },
-              { label: t("col_treatment") }],
-    rows.map(function (r) {
-      return "<tr><td>" + esc(t(r[0])) + '</td><td class="num">' + esc(r[1]) +
-             "</td><td>" + esc(t(r[2])) + "</td></tr>";
-    }).join(""));
-  h += "<h3>" + esc(t("est_why_title")) + '</h3><div class="prose"><p>' +
-       esc(t("est_why")) + "</p></div>";
-  h += "<h3>" + esc(t("est_unlock_title")) + '</h3><div class="prose"><p>' +
-       esc(t("est_unlock")) + "</p></div>";
+  h += "<h3>" + esc(t("est_limits_title")) + '</h3><div class="prose"><p>' +
+       esc(t("est_limits")) + "</p></div>";
+  h += "<h3>" + esc(t("est_next_title")) + '</h3><div class="prose"><p>' +
+       esc(t("est_next")) + "</p></div>";
+  h += '<p class="note">' + esc(t("tash_attribution", { a: dateLabel })) + "</p>";
   return h;
+}
+function bindEstimator() {
+  var scope = document.getElementById("est-scope");
+  if (!scope) return;
+  var rooms = document.getElementById("est-rooms"),
+      market = document.getElementById("est-market"),
+      range = document.getElementById("est-area-range"),
+      numEl = document.getElementById("est-area-num"),
+      box = document.getElementById("est-out");
+  var rows = latestRows(state.data.uyscan || [], "date").rows;
+  function update() {
+    state.estScope = scope.value;
+    state.estRooms = rooms.value;
+    state.estMarket = market.value;
+    var area = num(numEl.value);
+    if (area === null) area = num(range.value) || 65;
+    area = Math.min(200, Math.max(20, area));
+    state.estArea = area;
+    var picked = pickSlice(rows, state.estScope, state.estRooms, state.estMarket);
+    var est = picked ? estimateRange(picked.row, area) : null;
+    if (!est) {
+      box.innerHTML = '<p class="note">' + esc(t("section_not_published")) + "</p>";
+      return;
+    }
+    var row = picked.row;
+    var sliceName = districtName(row) + " · " + roomLabel(row.rooms) +
+                    " · " + marketLabel(row.market);
+    var grey = est.tier === "caution" ? " est-caution" : "";
+    var h = '<div class="est-range' + grey + '">' +
+      '<span class="lab">' + esc(t("est_range_label")) + "</span>" +
+      "<strong>$" + fmt(est.lo) + " – $" + fmt(est.hi) + "</strong>" +
+      '<span class="meta">' + esc(t("est_median_label")) + ": $" +
+        fmt(est.median) + " · $" + fmt(est.p25) + "–$" + fmt(est.p75) +
+        "/m²</span></div>";
+    h += '<div class="calc-out' + grey + '">' +
+      "<div><span class=\"lab\">" + esc(t("est_conf_label")) + "</span><strong>" +
+        esc(t("est_conf_" + est.tier)) + "</strong></div>" +
+      "<div><span class=\"lab\">" + esc(t("col_listings_n")) + "</span><strong>" +
+        fmt(est.n) + "</strong></div>" +
+      "</div>";
+    h += '<p class="note">' + esc(t("est_slice", { a: sliceName })) +
+         " · " + esc(t("est_listings", { a: fmt(est.n) })) +
+         (est.typicalArea !== null
+           ? " · " + esc(t("est_typical_area",
+               { a: fmt(est.typicalArea, est.typicalArea % 1 ? 1 : 0) }))
+           : "") + "</p>";
+    if (picked.fallback !== "none")
+      h += '<p class="notice">' +
+           esc(t("est_fallback_" + picked.fallback,
+                 { a: fmt(picked.exactN) })) + "</p>";
+    if (est.tier === "caution")
+      h += '<p class="notice">' + esc(t("est_caution")) + "</p>";
+    box.innerHTML = h;
+  }
+  [scope, rooms, market].forEach(function (el) {
+    el.addEventListener("change", update);
+  });
+  range.addEventListener("input", function () {
+    numEl.value = range.value; update();
+  });
+  numEl.addEventListener("input", function () {
+    var v = num(numEl.value);
+    if (v !== null) range.value = Math.min(200, Math.max(20, v));
+    update();
+  });
+  numEl.addEventListener("change", function () {
+    numEl.value = state.estArea; range.value = state.estArea; update();
+  });
+  update();
 }
 
 /* ---------- about / methodology ---------- */
@@ -1195,6 +1362,7 @@ function render(scrollTop) {
   if (state.page === "home") bindMap();
   if (state.page === "prices") bindPrices();
   if (state.page === "afford") bindCalc();
+  if (state.page === "estimator") bindEstimator();
   if (scrollTop !== false) window.scrollTo(0, 0);
 }
 function load() {

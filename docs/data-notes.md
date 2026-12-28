@@ -172,8 +172,10 @@ CERR averages whose price basis is not stated in the sources read (labelled
   storage needed. `scripts/check.py` enforces cube completeness,
   p25≤median≤p75, district-sum=city, and archive=current identity.
 - This is listing-aggregate data, not official statistics and not
-  listing-level data: it does not unlock the estimator (see Estimator
-  page). No OLX/Uybor/Domtut/Realt24/Telegram scraping — see
+  listing-level data: it powers the Tashkent range estimator (v0.3.0,
+  area × slice p25/median/p75 per m², confidence from n, wider-slice
+  fallback below n=30 labelled in the UI) but does not unlock
+  mahalla/property-level estimation (see Estimator page). No OLX/Uybor/Domtut/Realt24/Telegram scraping — see
   `docs/HARVEST.md` for the boundary and routine.
 
 ### dictionary.csv

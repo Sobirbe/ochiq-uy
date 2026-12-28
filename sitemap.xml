@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Canonical domain: GitHub Pages.
+     The site is a single page with hash routes (?lang=uz#/prices etc.). -->
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url><loc>https://sobirbe.github.io/ochiq-uy/</loc></url>
+  <url><loc>https://sobirbe.github.io/ochiq-uy/?lang=uz</loc></url>
+  <url><loc>https://sobirbe.github.io/ochiq-uy/?lang=uz-Cyrl</loc></url>
+  <url><loc>https://sobirbe.github.io/ochiq-uy/?lang=ru</loc></url>
+  <url><loc>https://sobirbe.github.io/ochiq-uy/?lang=en</loc></url>
+</urlset>

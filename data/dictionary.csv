@@ -1,0 +1,94 @@
+file,column,definition,unit,source
+nsc_index.csv,period,"Quarter, e.g. 2026Q3",,NSC SIAT 4724/4725/4726
+nsc_index.csv,segment_code,Segment identifier,,NSC SIAT 4724/4725/4726
+nsc_index.csv,segment_en,Segment name,,NSC SIAT 4724/4725/4726
+nsc_index.csv,index_level_2024eq100,"Hedonic residential price index level, 2024 average = 100",index 2024=100,NSC SIAT 4724/4725/4726
+nsc_index.csv,yoy_pct,Change vs same quarter previous year,percent,NSC SIAT 4724/4725/4726
+nsc_index.csv,qoq_pct,Change vs previous quarter,percent,NSC SIAT 4724/4725/4726
+nsc_index.csv,source,"Publisher and, where applicable, republication actually read",,NSC SIAT 4724/4725/4726
+nsc_index.csv,source_url,URL of page/PDF actually read,,NSC SIAT 4724/4725/4726
+nsc_index.csv,vintage,"Source publication/calculation date where known, else date pulled (see note)",,NSC SIAT 4724/4725/4726
+nsc_index.csv,basis,asking = listing asking prices; count = registered counts; official_stat = official/CERR statistic whose price basis is stated in note; transaction prices are not published by any source here,,NSC SIAT 4724/4725/4726
+nsc_index.csv,unit,Unit of the value columns in the row,,NSC SIAT 4724/4725/4726
+nsc_index.csv,note,"Caveats: rounding, approximate/lower-bound flags, universe, primary vs secondary",,NSC SIAT 4724/4725/4726
+narxstat_regions.csv,period,Quarter,,NSC NarxStat via UzObmen
+narxstat_regions.csv,region_code,Region identifier (uz = national),,NSC NarxStat via UzObmen
+narxstat_regions.csv,region_en,Region name EN,,NSC NarxStat via UzObmen
+narxstat_regions.csv,region_uz,Region name UZ (latest Latin orthography),,NSC NarxStat via UzObmen
+narxstat_regions.csv,median_uzs_per_m2,"Median asking price, apartments",UZS/m2,NSC NarxStat via UzObmen
+narxstat_regions.csv,yoy_pct,Apartment median change yoy,percent,NSC NarxStat via UzObmen
+narxstat_regions.csv,qoq_pct,Apartment median change qoq,percent,NSC NarxStat via UzObmen
+narxstat_regions.csv,median_uzs_per_sotka_houses,"Median asking price per sotka (100 m2 plot incl. house), private houses; house yoy/qoq in note",UZS/sotka,NSC NarxStat via UzObmen
+narxstat_regions.csv,source,"Publisher and, where applicable, republication actually read",,NSC NarxStat via UzObmen
+narxstat_regions.csv,source_url,URL of page/PDF actually read,,NSC NarxStat via UzObmen
+narxstat_regions.csv,vintage,"Source publication/calculation date where known, else date pulled (see note)",,NSC NarxStat via UzObmen
+narxstat_regions.csv,basis,asking = listing asking prices; count = registered counts; official_stat = official/CERR statistic whose price basis is stated in note; transaction prices are not published by any source here,,NSC NarxStat via UzObmen
+narxstat_regions.csv,unit,Unit of the value columns in the row,,NSC NarxStat via UzObmen
+narxstat_regions.csv,note,"Caveats: rounding, approximate/lower-bound flags, universe, primary vs secondary",,NSC NarxStat via UzObmen
+areas35.csv,as_of,Monitoring reference date,,Cadastre mass-valuation centre via UzDaily/HBR
+areas35.csv,area_en,City/district EN,,Cadastre mass-valuation centre via UzDaily/HBR
+areas35.csv,area_uz,City/district UZ,,Cadastre mass-valuation centre via UzDaily/HBR
+areas35.csv,agglomeration_en,Agglomeration as named in republication; empty where not named,,Cadastre mass-valuation centre via UzDaily/HBR
+areas35.csv,apt_mean_uzs_per_m2,"Mean asking price, apartments",UZS/m2,Cadastre mass-valuation centre via UzDaily/HBR
+areas35.csv,house_mean_uzs_per_sotka,"Mean asking price per sotka, individual houses",UZS/sotka,Cadastre mass-valuation centre via UzDaily/HBR
+areas35.csv,nonres_mean_uzs_per_m2,"Mean asking price, non-residential",UZS/m2,Cadastre mass-valuation centre via UzDaily/HBR
+areas35.csv,source,"Publisher and, where applicable, republication actually read",,Cadastre mass-valuation centre via UzDaily/HBR
+areas35.csv,source_url,URL of page/PDF actually read,,Cadastre mass-valuation centre via UzDaily/HBR
+areas35.csv,vintage,"Source publication/calculation date where known, else date pulled (see note)",,Cadastre mass-valuation centre via UzDaily/HBR
+areas35.csv,basis,asking = listing asking prices; count = registered counts; official_stat = official/CERR statistic whose price basis is stated in note; transaction prices are not published by any source here,,Cadastre mass-valuation centre via UzDaily/HBR
+areas35.csv,unit,Unit of the value columns in the row,,Cadastre mass-valuation centre via UzDaily/HBR
+areas35.csv,note,"Caveats: rounding, approximate/lower-bound flags, universe, primary vs secondary",,Cadastre mass-valuation centre via UzDaily/HBR
+cerr_levels.csv,period,Month (2025-12 = end-2025) or year for growth-only rows,,CERR via review.uz/Ayvon
+cerr_levels.csv,geography_en,Region/city/district,,CERR via review.uz/Ayvon
+cerr_levels.csv,segment,Primary or secondary apartments,,CERR via review.uz/Ayvon
+cerr_levels.csv,value,Average price; empty where only growth published; see note for approximate/lower-bound,see unit column,CERR via review.uz/Ayvon
+cerr_levels.csv,yoy_pct,Change vs previous year / over the year as published,percent,CERR via review.uz/Ayvon
+cerr_levels.csv,source,"Publisher and, where applicable, republication actually read",,CERR via review.uz/Ayvon
+cerr_levels.csv,source_url,URL of page/PDF actually read,,CERR via review.uz/Ayvon
+cerr_levels.csv,vintage,"Source publication/calculation date where known, else date pulled (see note)",,CERR via review.uz/Ayvon
+cerr_levels.csv,basis,asking = listing asking prices; count = registered counts; official_stat = official/CERR statistic whose price basis is stated in note; transaction prices are not published by any source here,,CERR via review.uz/Ayvon
+cerr_levels.csv,unit,Unit of the value columns in the row,,CERR via review.uz/Ayvon
+cerr_levels.csv,note,"Caveats: rounding, approximate/lower-bound flags, universe, primary vs secondary",,CERR via review.uz/Ayvon
+rents.csv,period,Month or year,,CBU Q1/Q2 2026; CERR
+rents.csv,geography_en,City/district/national,,CBU Q1/Q2 2026; CERR
+rents.csv,rent_value,Average rent; empty where only growth published,USD/m2/month,CBU Q1/Q2 2026; CERR
+rents.csv,yoy_pct,Rent change yoy; currency basis in note,percent,CBU Q1/Q2 2026; CERR
+rents.csv,source,"Publisher and, where applicable, republication actually read",,CBU Q1/Q2 2026; CERR
+rents.csv,source_url,URL of page/PDF actually read,,CBU Q1/Q2 2026; CERR
+rents.csv,vintage,"Source publication/calculation date where known, else date pulled (see note)",,CBU Q1/Q2 2026; CERR
+rents.csv,basis,asking = listing asking prices; count = registered counts; official_stat = official/CERR statistic whose price basis is stated in note; transaction prices are not published by any source here,,CBU Q1/Q2 2026; CERR
+rents.csv,unit,Unit of the value columns in the row,,CBU Q1/Q2 2026; CERR
+rents.csv,note,"Caveats: rounding, approximate/lower-bound flags, universe, primary vs secondary",,CBU Q1/Q2 2026; CERR
+market_context.csv,period,Quarter/month/range as labelled,,CBU Q1/Q2 2026; CERR via Kun.uz/Ayvon/review.uz
+market_context.csv,indicator_code,"Indicator identifier; _cbu vs _cerr suffix = counting universe, never mix",,CBU Q1/Q2 2026; CERR via Kun.uz/Ayvon/review.uz
+market_context.csv,indicator_en,Indicator name incl. geography,,CBU Q1/Q2 2026; CERR via Kun.uz/Ayvon/review.uz
+market_context.csv,value,Value in unit column; empty for growth-only rows,see unit column,CBU Q1/Q2 2026; CERR via Kun.uz/Ayvon/review.uz
+market_context.csv,yoy_pct,Change yoy where published,percent,CBU Q1/Q2 2026; CERR via Kun.uz/Ayvon/review.uz
+market_context.csv,source,"Publisher and, where applicable, republication actually read",,CBU Q1/Q2 2026; CERR via Kun.uz/Ayvon/review.uz
+market_context.csv,source_url,URL of page/PDF actually read,,CBU Q1/Q2 2026; CERR via Kun.uz/Ayvon/review.uz
+market_context.csv,vintage,"Source publication/calculation date where known, else date pulled (see note)",,CBU Q1/Q2 2026; CERR via Kun.uz/Ayvon/review.uz
+market_context.csv,basis,asking = listing asking prices; count = registered counts; official_stat = official/CERR statistic whose price basis is stated in note; transaction prices are not published by any source here,,CBU Q1/Q2 2026; CERR via Kun.uz/Ayvon/review.uz
+market_context.csv,unit,Unit of the value columns in the row,,CBU Q1/Q2 2026; CERR via Kun.uz/Ayvon/review.uz
+market_context.csv,note,"Caveats: rounding, approximate/lower-bound flags, universe, primary vs secondary",,CBU Q1/Q2 2026; CERR via Kun.uz/Ayvon/review.uz
+wages.csv,period,Mean-wage reference range; median is Jan-Aug 2026 (see note),,NSC via HBR
+wages.csv,geography_en,National/region,,NSC via HBR
+wages.csv,mean_wage_uzs,"Mean monthly nominal gross wage, excl. agriculture and small business (preliminary)",UZS/month,NSC via HBR
+wages.csv,median_wage_uzs,"Median monthly wage, experimental NSC series",UZS/month,NSC via HBR
+wages.csv,source,"Publisher and, where applicable, republication actually read",,NSC via HBR
+wages.csv,source_url,URL of page/PDF actually read,,NSC via HBR
+wages.csv,vintage,"Source publication/calculation date where known, else date pulled (see note)",,NSC via HBR
+wages.csv,basis,asking = listing asking prices; count = registered counts; official_stat = official/CERR statistic whose price basis is stated in note; transaction prices are not published by any source here,,NSC via HBR
+wages.csv,unit,Unit of the value columns in the row,,NSC via HBR
+wages.csv,note,"Caveats: rounding, approximate/lower-bound flags, universe, primary vs secondary",,NSC via HBR
+mortgage_rates.csv,period,Reference range,,CBU via HBR/Ayvon
+mortgage_rates.csv,funding_source_en,Funding source of loans,,CBU via HBR/Ayvon
+mortgage_rates.csv,rate_pct,Average rate on loans issued,percent/year,CBU via HBR/Ayvon
+mortgage_rates.csv,source,"Publisher and, where applicable, republication actually read",,CBU via HBR/Ayvon
+mortgage_rates.csv,source_url,URL of page/PDF actually read,,CBU via HBR/Ayvon
+mortgage_rates.csv,vintage,"Source publication/calculation date where known, else date pulled (see note)",,CBU via HBR/Ayvon
+mortgage_rates.csv,basis,asking = listing asking prices; count = registered counts; official_stat = official/CERR statistic whose price basis is stated in note; transaction prices are not published by any source here,,CBU via HBR/Ayvon
+mortgage_rates.csv,unit,Unit of the value columns in the row,,CBU via HBR/Ayvon
+mortgage_rates.csv,note,"Caveats: rounding, approximate/lower-bound flags, universe, primary vs secondary",,CBU via HBR/Ayvon
+regions.geojson,region_code,Region identifier matching narxstat_regions.csv,,OSM (ODbL) via Ochiq EcoAtlas
+regions.geojson,name_en,Region name EN,,OSM (ODbL) via Ochiq EcoAtlas
+regions.geojson,name_uz,Region name UZ,,OSM (ODbL) via Ochiq EcoAtlas
